@@ -26,7 +26,8 @@ genuinely needs a human.
    "Checkers" reads from the task's `- Checkers:` line and the check report
    file (`docs/reports/<spec-slug>-<task-id>-check.md`) when one exists.
    "Why it waits" names the reason: `gate`, `escalation`, `tripwire` (list
-   the matching files), `flags` (list them), or `stranded`. Plus per task:
+   the matching files), `evasion` (list the hits), `flags` (list them), or
+   `stranded`. Plus per task:
    criteria vs. checker findings one line each, split verdicts and spec
    defects called out. Explicit yes per task (or "all") merges it —
    and approval is a REPLY to this table: it must arrive after the queue is
@@ -64,25 +65,24 @@ genuinely needs a human.
 
 For each task being landed, in this exact order:
 
-1. **Pre-flight.** Main checkout is on the main branch with no uncommitted
-   source changes (anchor state — `docs/specs/`, `docs/reports/`,
-   `CONTEXT.md` — is exempt). Here at /anchor:land, dirty source → halt and
+1. **Pre-flight.** `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py" main-clean` (main branch, no
+   uncommitted source; anchor state exempt). Here at /anchor:land, dirty source → halt and
    ask the user to commit or stash. During /anchor:build auto-land, dirty
    source → don't merge; queue the task here instead. Exemption caveat: if
    the BRANCH itself touches an anchor state file that is dirty on main, the
    merge would abort — that's also a builder contract violation (builders
    never touch anchor state); surface it and have the user commit or stash
    those files before merging.
-2. **Escalation tripwire.** `git diff main...<branch> --name-only`, matched
-   against: lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`,
-   `bun.lock*`, `requirements*.txt`, `poetry.lock`, `uv.lock`, `go.sum`,
-   `Cargo.lock`), dependency manifests (`package.json`, `pyproject.toml`,
-   `go.mod`, `Cargo.toml`, `Gemfile`), `**/migrations/**`,
-   `.github/workflows/`, `Dockerfile*`, `*.tf`, `vercel.json`, `fly.toml`,
-   `.env*`, plus any `Escalation paths:` entries in CONTEXT.md. A hit on a
-   task not marked `Escalation: required` → NEVER auto-land; queue here
-   flagged `tripwire`. After explicit human approval the tripwire is
-   informational. The tripwire is path-based; semantic escalations
+2. **Gate.** `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py" gate <branch>` — the path tripwire
+   (lockfiles, dependency manifests, migrations, workflows, Dockerfiles,
+   `*.tf`, deploy configs, `.env*`, plus CONTEXT.md `Escalation paths:`) and
+   an evasion scan of added lines (TODO/FIXME, "not implemented", skipped or
+   `.only` tests, deleted or weakened tests, new `.md` files — pass
+   `--allow-md <path>` for each one the criteria name — comment-heavy diffs).
+   Exit 3 = blocks. A tripwire hit on a task not marked `Escalation:
+   required`, or any evasion hit → NEVER auto-land; queue here flagged
+   `tripwire` or `evasion` with the printed lines. After explicit human
+   approval both are informational. The tripwire is path-based; semantic escalations
    (auth-surface edits, destructive code) arrive via checker flags, which
    block auto-land the same way.
 3. **Freshness.** If main has moved since the branch's base: `git merge main`

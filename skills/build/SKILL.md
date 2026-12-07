@@ -29,9 +29,9 @@ them as skills mid-run. Read the files instead:
 1. A spec file exists in `docs/specs/` with open tasks (ask which spec if several).
 2. `CONTEXT.md` contains a `Test command:` line. No test command, no build —
    builders and checkers both need it. Point to /anchor:context.
-3. The main checkout is on the main branch, with no uncommitted source
-   changes. Anchor state files (`docs/specs/`, `docs/reports/`, `CONTEXT.md`)
-   may be dirty — agents never commit on main; the user does.
+3. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py" main-clean` exits 0 (main checkout on main, no
+   uncommitted source; anchor state files may be dirty — the user commits
+   them).
 
 ## Mode
 
@@ -84,24 +84,19 @@ Branch from `main` explicitly — never from whatever happens to be checked out.
 If the spec names a branch that no longer exists, stop and surface the
 inconsistency — don't silently recreate it.
 
+Then, from the repo root, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py" bootstrap <worktree>`
+(clones or installs deps from the lockfile, symlinks gitignored `.env*`;
+skips a reused worktree). A FAIL is a hold. Installing from the existing
+lockfile is not the new-dependencies escalation; adding packages is.
+
 Builders work ONLY in their assigned worktree, never the main checkout.
 Brief: acceptance criteria verbatim, worktree path + branch, CONTEXT.md stack /
 test command / decisions, PREFERENCES.md implementation preferences, and the
-bootstrap contract below. For `Risk: low` tasks, brief the `Fast test command:`
+rules below. For `Risk: low` tasks, brief the `Fast test command:`
 from CONTEXT.md (when defined) as the test command — the check contract
 mechanically verifies the tier claim against the diff and re-runs the full
 command if the claim doesn't hold.
 
-- Install dependencies from the lockfile first (detect the package manager
-  from the lockfile present) — but clone before installing: if the repo root
-  has an installed dependency directory (`node_modules`, `.venv`) and its
-  lockfile is byte-identical to the worktree's, `cp -Rc` it into the worktree
-  (APFS copy-on-write, near-instant; flag unsupported → fall back to a normal
-  install; worktree already has the directory — a reused worktree — skip
-  both, cloning onto it would nest it). Installing from an existing lockfile
-  is NOT the "new dependencies" escalation; adding packages is.
-- Symlink the repo root's gitignored `.env*` files into the worktree (absolute
-  paths) — worktrees don't carry ignored files.
 - No long-running dev servers; if one is unavoidable, use the port assigned
   in the brief (assign each dispatched task a unique one).
 - Commit everything meant to land; hand off a clean worktree (uncommitted
@@ -140,9 +135,10 @@ verdicts and repair reasons must survive the session.
 - **Verified + auto-land + not escalated + no checker flags** → apply land's
   canonical merge rules (read the file): pre-flight, tripwire, freshness
   re-test, --no-ff merge, test main, rollback on red, cleanup only after
-  green. `Status: landed`. Don't wait for sibling tasks. A tripwire hit,
-  checker flags (out-of-scope changes, escalation-category touches, semantic
-  red flags), or a dirty main checkout at merge time → don't merge;
+  green. `Status: landed`. Don't wait for sibling tasks. A tripwire or
+  evasion hit from the gate, checker flags (out-of-scope changes,
+  escalation-category touches, semantic red flags), or a dirty main checkout
+  at merge time → don't merge;
   `Status: verified`, queues at /anchor:land.
 - **Verified + (gate mode or escalated)** → `Status: verified`, queues for
   /anchor:land.

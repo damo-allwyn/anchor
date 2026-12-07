@@ -91,10 +91,15 @@ subagents automatically.
 skills/           think, spec, build, check, land, context, status
 agents/           anchor-builder, anchor-checker, anchor-report-checker,
                   anchor-scout
+scripts/          preflight.py — deterministic gates (main-clean, bootstrap,
+                  tripwire + evasion gate, risk tier); test_preflight.py
 PREFERENCES.md    global stack + implementation preferences
 ```
 
 ## Per-project requirements
+
+- `python3` (3.9+, stdlib only) on PATH — build, check and land run
+  `scripts/preflight.py` for their deterministic gates.
 
 - `CONTEXT.md` with a `Test command:` line — /anchor:build refuses to run
   without one (checkers need something runnable; the test command is also the

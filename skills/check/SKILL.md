@@ -22,25 +22,20 @@ whether every question is answered with real evidence.
 ## Tier — proportional checking
 
 Read the task's `Risk:` line (absent = `normal`). `Risk: low` is a claim,
-never trusted at face value — verify it mechanically from the diff
-(`git diff main...<branch>`) before dispatching:
+never trusted at face value — verify it mechanically before dispatching:
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py" tier <branch>` (≤ 5 files and ≤ 100 changed
+lines, no tripwire paths, no test config or scripts).
 
-1. Diffstat ≤ 5 files and ≤ 100 changed lines.
-2. No touches on escalation-tripwire paths (the list in land's merge rules,
-   plus CONTEXT.md `Escalation paths:`).
-3. No touches on the test command's own config or scripts (package.json
-   scripts, test configs, CI).
-
-All three hold → dispatch **one** `anchor-checker`, no lens (the agent covers
+Prints `low` → dispatch **one** `anchor-checker`, no lens (the agent covers
 both emphases when unassigned), no model override. Its test command is
 CONTEXT.md's `Fast test command:` when defined, else the test command. It
 still reports flags, and flags still block auto-land — the tier changes how
 much checking runs, never what blocks a merge. The deliberate trade: low-tier
 tasks lose the two-checker verdict decorrelation.
 
-Any condition fails → upgrade to the full contract below (two checkers, both
+Prints `normal: <reason>` → upgrade to the full contract below (two checkers, both
 lenses, model split, full test command) and note the upgrade on the
-`- Checkers:` line (e.g. `— tier upgraded: diff 14 files`). A mistagged task
+`- Checkers:` line (e.g. `— tier upgraded: diff 14 files / 210 lines`). A mistagged task
 costs nothing in safety.
 
 `Risk: normal` (or absent) → the full contract below.

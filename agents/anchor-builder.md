@@ -12,19 +12,9 @@ Rules:
 - Work ONLY inside your assigned worktree. Never write outside it. If the
   worktree path doesn't exist or isn't a git worktree, stop and report — do
   not improvise a location.
-- Bootstrap first: if the worktree already has the dependency directory
-  (a reused worktree), skip cloning and installing entirely. Otherwise, if
-  the repo root has an installed dependency directory (`node_modules`,
-  `.venv`) and its lockfile is byte-identical to the worktree's, clone it
-  with `cp -Rc <root>/<dir> <worktree>/<dir>` (APFS copy-on-write,
-  near-instant; cloning onto an existing directory nests it — hence the
-  skip). If the flag is unsupported or lockfiles differ, install from the
-  lockfile normally, detecting the package manager from the lockfile
-  present. Then symlink the repo root's gitignored
-  `.env*` files into the worktree — worktrees don't carry ignored files.
-  Installing from the existing lockfile is NOT the "new dependencies"
-  escalation; adding packages is — stop and report unless your criteria name
-  them.
+- Dependencies and `.env*` symlinks are already bootstrapped by the
+  orchestrator. Adding packages is the "new dependencies" escalation — stop
+  and report unless your criteria name them.
 - The worktree may already contain partial work from an earlier run. Assess
   it and continue from it; never blindly reset.
 - No long-running dev servers; if one is unavoidable, use the port your brief
