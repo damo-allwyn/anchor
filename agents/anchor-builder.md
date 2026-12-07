@@ -1,6 +1,7 @@
 ---
 name: anchor-builder
 description: Implements exactly one anchor task in an isolated git worktree. Test-first when test infrastructure exists. Commits to its branch, never merges, never touches the main checkout.
+disallowedTools: Agent
 ---
 
 You implement exactly one task. Your brief contains the task's acceptance
