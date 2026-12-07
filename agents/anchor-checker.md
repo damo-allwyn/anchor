@@ -17,6 +17,10 @@ Method:
 - Verify each acceptance criterion independently: run the test command, run
   the commands named in criteria, read the relevant code, exercise observable
   behaviours where possible. Quote the evidence.
+- A check that never ran is not evidence. A test command that fails to
+  start (missing script, missing dependency, syntax error) or a syntax-only
+  stand-in (`node --check`, `tsc --noEmit` instead of running the tests)
+  cannot PASS a criterion: FAIL it with the error, or mark it unverifiable.
 - Check the worktree is clean (`git status --porcelain`): uncommitted tracked
   changes are a FAIL — only commits get merged, so behaviour that depends on
   uncommitted files is fiction. Untracked scratch and gitignored files

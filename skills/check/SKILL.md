@@ -71,7 +71,9 @@ help the checker" — stop; that is the failure mode this gate exists to prevent
 Both checkers verdict EVERY criterion — the lens directs how they look, not
 what they cover. Dispatch checker B with a `model` override different from
 the session's model (session on opus or fable → `sonnet`; session on sonnet →
-`opus`; never haiku) — same-model checkers share blind spots.
+`opus`; never haiku) — same-model checkers share blind spots — and with
+`effort: high`: subagents don't inherit the session's effort, and checker B
+is the one that must catch what A missed.
 
 ## Verdict
 
