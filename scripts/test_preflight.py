@@ -163,6 +163,40 @@ class Tier(Repo):
         self.assertIn("jest.config.js", out)
 
 
+class Landed(Repo):
+    def merge(self, name):
+        b = self.branch({"src/%s.js" % name.split("/")[-1]: "x\n"}, name=name)
+        sh(self.repo, "git", "merge", "-q", "--no-ff", b, "-m", "Merge %s: work" % b)
+
+    def test_lists_anchor_merges_since_mark(self):
+        self.merge("anchor/s-T1")
+        mark = self.repo / "docs/reports/.last-review"
+        mark.parent.mkdir(parents=True)
+        mark.write_text(subprocess.run(["git", "rev-parse", "main"], capture_output=True, text=True).stdout)
+        self.merge("anchor/s-T2")
+        sh(self.repo, "git", "merge", "-q", "--no-ff",
+           self.branch({"src/h.js": "x\n"}, name="hotfix"), "-m", "Merge hotfix")
+        rc, out = self.run_cmd("landed")
+        self.assertEqual(rc, 0)
+        self.assertIn("s-T2", out)
+        self.assertNotIn("s-T1", out)
+        self.assertNotIn("hotfix", out)
+        self.assertIn("git rev-parse main > docs/reports/.last-review", out)
+
+    def test_no_mark_lists_recent_and_writes_nothing(self):
+        self.merge("anchor/s-T1")
+        before = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout
+        rc, out = self.run_cmd("landed")
+        self.assertIn("s-T1", out)
+        self.assertEqual(before, subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout)
+
+    def test_nothing_since_mark(self):
+        self.merge("anchor/s-T1")
+        mark = self.repo / "m"
+        mark.write_text(subprocess.run(["git", "rev-parse", "main"], capture_output=True, text=True).stdout)
+        self.assertIn("Nothing landed", self.run_cmd("landed", "--mark", str(mark))[1])
+
+
 class Bootstrap(Repo):
     def worktree(self):
         wt = self.tmp / "repo-anchor-x-T1"

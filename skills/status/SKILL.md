@@ -23,8 +23,10 @@ Gather:
 3. Any builder or checker agents still running this session.
 4. **Stale tasks** — `building` or `checking` with no live agent in this
    session: a crashed or compacted earlier run left them behind.
+5. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/preflight.py" landed` — anchor merges
+   on main since your last review (mark in `docs/reports/.last-review`).
 
-## Render exactly four sections, each present even when empty
+## Render exactly five sections, each present even when empty
 
 - **Needs you** — the drain queue: unresolved holds, ALL verified tasks
   awaiting merge at /anchor:land (gate, escalated, tripwired, flagged, or
@@ -33,6 +35,10 @@ Gather:
   `docs/reports/*-check.md`), orphaned branches, and stale tasks (recommend
   reclaiming via /anchor:build).
 - **In flight** — tasks building or checking right now.
+- **Landed since your last review** — the `landed` output: one line per
+  merge (task branch, date, diffstat, its `- Checkers:` line), then the
+  printed command to mark them reviewed. Auto-land means work reaches main
+  without you; this is where you review it after the fact.
 - **Recently landed** — landed tasks from the most recent spec.
 - **Up next** — todo tasks whose dependencies are met, and the single
   recommended next command.

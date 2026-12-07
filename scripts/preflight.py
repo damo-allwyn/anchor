@@ -7,6 +7,7 @@
                                           tripwire + evasion scan; exit 3 = blocks auto-land
   preflight.py tier <branch> [--base main]
                                           prints "low" or "normal: <reason>"
+  preflight.py landed [--mark FILE]       anchor merges on main since the last review mark (read-only)
 
 Run from the main checkout (repo root). Stdlib only, Python 3.9+.
 Exit codes: 0 ok, 1 precondition failed, 2 usage error, 3 gate blocks auto-land.
@@ -306,13 +307,48 @@ def cmd_tier(args):
     return 0
 
 
+# --- landed (item 4): read-only list of anchor merges not yet reviewed -------
+
+REVIEW_MARK = "docs/reports/.last-review"
+
+
+def cmd_landed(args):
+    """Anchor merge commits on main since the sha in docs/reports/.last-review
+    (absent: the last 20). Read-only: prints the command that advances the mark."""
+    mark_file = Path(opt(args, "--mark", REVIEW_MARK))
+    since = mark_file.read_text().strip() if mark_file.exists() else ""
+    if since and subprocess.run(["git", "cat-file", "-e", since + "^{commit}"],
+                                capture_output=True).returncode != 0:
+        print("WARN %s names unknown commit %s; listing the last 20" % (mark_file, since))
+        since = ""
+    rng = ["%s..main" % since] if since else ["-n", "20", "main"]
+    log = git("log", "--first-parent", "--merges", "--format=%H%x09%cs%x09%s", *rng)
+    rows = []
+    for line in log.splitlines():
+        sha, date, subject = line.split("\t", 2)
+        m = re.search(r"anchor/(\S+?)['\"]?(?:\s|:|$)", subject)
+        if not m:
+            continue
+        stat = git("diff", "--shortstat", sha + "^1", sha).strip()
+        rows.append((sha[:9], date, m.group(1), stat))
+    if not rows:
+        print("Nothing landed since last review%s." % ((" (" + since[:9] + ")") if since else ""))
+    for sha, date, branch, stat in rows:
+        print("%s  %s  %s  %s" % (sha, date, branch, stat))
+    head = git("rev-parse", "main").strip()
+    print("Mark reviewed: mkdir -p %s && git rev-parse main > %s   (main = %s)"
+          % (mark_file.parent, mark_file, head[:9]))
+    return 0
+
+
 def usage():
     sys.stderr.write(__doc__)
     return 2
 
 
 def main(argv):
-    cmds = {"main-clean": cmd_main_clean, "bootstrap": cmd_bootstrap, "gate": cmd_gate, "tier": cmd_tier}
+    cmds = {"main-clean": cmd_main_clean, "bootstrap": cmd_bootstrap, "gate": cmd_gate, "tier": cmd_tier,
+            "landed": cmd_landed}
     if not argv or argv[0] not in cmds:
         return usage()
     return cmds[argv[0]](argv[1:])

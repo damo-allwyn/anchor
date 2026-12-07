@@ -98,7 +98,7 @@ PREFERENCES.md    global stack + implementation preferences
 
 ## Per-project requirements
 
-- `python3` (3.9+, stdlib only) on PATH — build, check and land run
+- `python3` (3.9+, stdlib only) on PATH — build, check, land and status run
   `scripts/preflight.py` for their deterministic gates.
 
 - `CONTEXT.md` with a `Test command:` line — /anchor:build refuses to run
